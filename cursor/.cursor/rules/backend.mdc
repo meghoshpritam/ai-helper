@@ -1,0 +1,73 @@
+---
+description: 
+globs: "**/backend/**", "**/*.server.ts", "**/*.server.js", "**/api/**", "**/server/**"
+alwaysApply: false
+---
+
+# Backend Rules
+
+## Architecture (Clean Architecture, Hexagon, DDD, modular monolith)
+- **Dependencies point inward**: Core/domain does not depend on frameworks or infrastructure. Use **ports (interfaces)** for I/O, DB, and external services; implement **adapters** in infrastructure. Align with Clean Architecture / Hexagonal (ports and adapters) / Onion as appropriate to project size.
+- **Modular monolith option**: Structure by **modules** (bounded contexts). Each module: Application (use cases), Domain (entities, value objects, domain services), Infrastructure, and optionally IntegrationEvents. Modules communicate via **events or facade**, not direct imports. High encapsulation: prefer `internal`/private; expose minimal public API per module.
+- **Vertical slices**: Organize by **use case/feature** (e.g. one folder per command or feature). Consider **CQRS**: separate commands (state-changing) from queries (read-only); commands/queries as objects; one handler per use case.
+- **Domain**: Rich domain model over anemic; entities protect **invariants**; use **value objects** to avoid primitive obsession; **fail fast** on validation at boundaries. Validate at API and use-case layer; domain assumes valid input and throws on invariant violation.
+- **Twelve-Factor**: Config in env; stateless processes; disposability; logs as event streams; admin/management as one-off processes. Reference: 12factor.net.
+
+## Project Structure
+- Structure by **business components** (e.g. orders, users, payments). Each component = bounded context with its own API, logic, and logical data. Root contains folders/repos for reasonably sized business modules.
+- **Layer each component** with 3 tiers: **entry-points** (API controllers, message-queue consumers), **domain** (services, DTOs, features/flows), **data-access** (DB calls). Keep web/request/response objects out of domain—domain stays transport-agnostic.
+- Wrap common utilities as packages (e.g. under `libraries/`); use explicit entry point per module (`main`/`exports` in package.json).
+- Organize files around **product features/pages/components**, not roles. Place test files next to implementation (`moduleName.spec.js` or `moduleName.test.js`).
+
+## Configuration
+- **Environment-aware, secure, hierarchical** config. Keys from file AND env; secrets only from env (never in repo). Validate on startup (e.g. Zod, Joi, convict) so the app fails fast if required keys are missing. Specify defaults for each key. Use a single config approach (e.g. `./config` folder) with values from env, not separate files per environment.
+
+## Error Handling
+- Use **async/await or Promises** for async code; avoid callback-style for error handling.
+- **Extend the built-in Error** for app errors; add properties like `name`, `code`, `isOperational`. Never throw strings or custom non-Error types (preserves stack trace and consistent handling).
+- **Distinguish operational vs programmer (catastrophic) errors**. Operational = known, handled (e.g. invalid input); programmer = unexpected, may require restart. Handle operational in flow; for catastrophic, log, close connections, exit process so orchestrator can restart.
+- **Handle errors centrally** (e.g. one error middleware or central handler); don't duplicate logging/crash logic in every route.
+- **Fail fast**: validate arguments at boundaries with a dedicated library (Zod/Joi). Catch unhandled promise rejections and uncaught exceptions; subscribe to event emitters' `error` event.
+- **Always await promises** before returning in async functions to avoid partial stack traces.
+- Use a **mature logger** (Pino, Winston) with levels and structure; log to **stdout** and let infrastructure pipe to aggregators. Don't put log destination in app code.
+
+## Security
+- **Validate incoming JSON** and input (e.g. JSON schema); limit payload size (reverse-proxy or middleware).
+- **Extract secrets** from env or encrypted stores; never in config files in repo.
+- Use **ORM/ODM or parameterized queries** to prevent injection. Escape HTML/JS/CSS output when rendering.
+- **Secure response headers** (e.g. Helmet). Run Node as **non-root**. Use **bcrypt/scrypt** for passwords.
+- **Avoid `eval`** and loading modules from variables. Run unsafe code in a sandbox if required.
+- **Constantly inspect** for vulnerable dependencies (e.g. npm audit, Snyk). Hide error details from clients in production.
+- Use **node:** protocol for built-in modules (e.g. `import fs from 'node:fs'`).
+- **Web security testing**: Align with **OWASP Web Security Testing Guide (WSTG)** for security testing of web apps and APIs; use versioned WSTG identifiers in reports when referencing scenarios.
+- **Security hardening**: Follow stack-appropriate hardening guides (containers/Docker, TLS/SSL, SSH, auth/passwords). Consider CIS-style benchmarks and tools (e.g. Lynis, OpenSCAP) where applicable.
+
+## Testing
+- **Start with integration/component tests**: test the component (e.g. API) as-is through its API, with real DB, faking only external services. Covers behavior with high confidence; write these first.
+- **Cover features, not just functions**; align tests with API routes and requirements. Use **AAA** (Arrange, Act, Assert). **Test name**: include 3 parts (e.g. "When asked for existing order, Then retrieve it and receive 200").
+- **Test the five outcomes**: (1) Response (status, body, schema), (2) New state (DB/data changed correctly), (3) Calls to external services, (4) Message queue output, (5) Observability (logging, metrics, errors).
+- **Avoid global test fixtures**; add data per-test so tests are isolated. Run tests in **same process** as server so you can use test doubles and control env. **Randomize port** in tests to avoid collisions.
+- Use **real DB** (e.g. Docker Compose) tuned for tests (e.g. disable durability for speed); prefer migrations for schema. Call API with a **pure HTTP client** (e.g. axios, fetch), not only in-process helpers.
+- **Tag tests** (e.g. unit vs integration). Check **coverage** to find wrong patterns; use production-like env only for a few E2E tests. **Refactor** with static analysis (e.g. ESLint); mock external HTTP in tests.
+
+## Code Style
+- **ESLint** (and Node-specific plugins); start curly braces on same line; separate statements properly.
+- **Name all functions** (no anonymous handlers where it hurts readability). **Naming**: camelCase for variables/functions, PascalCase for classes, UPPER_SNAKE for constants.
+- **Prefer const**, then let; no var. **Require/import at top**, not inside functions.
+- Use **===**; use **async/await** over callbacks; use arrow functions where appropriate.
+- **Avoid effects at top level** (e.g. starting server on import); let tests or main script control startup.
+
+## CLI Applications (when building Node.js CLIs)
+- **POSIX-compliant args**: Short/long options, optional/required notation; allow grouping (e.g. `-abc`). Use commander, yargs, or similar.
+- **Empathic CLIs**: Optimize for success (e.g. prompt for missing required input instead of only failing with usage).
+- **Stateful data**: Persist settings per XDG/user (e.g. configstore, conf); respect NO_COLOR, DEBUG, HTTP_PROXY.
+- **Errors**: **Actionable** and **trackable** (exit codes, debug mode); support `--version`; use semantic versioning.
+- **Interop**: Accept input via STDIN where useful; support **structured output** (e.g. JSON flag) for scripting. **Cross-platform**: use `path.join`, spawn with `node script.js` not direct script path; avoid shell-specific chaining (semicolons).
+- **Config precedence**: CLI args > env > project config > user config > system config. Minimize **argument injection** risk (validate/sanitize args).
+- **Distribution**: Prefer small dependency footprint; use lockfile (npm-shrinkwrap or package-lock); optionally containerize for users without Node.
+
+## Production and Operations
+- **Lock dependencies** (package-lock.json or yarn.lock); use `npm ci` in CI. Set **NODE_ENV=production**. Use **LTS** Node.
+- **Stateless** design where possible. **Guard process uptime** (e.g. PM2, systemd). Delegate gzip/SSL to reverse proxy.
+- **Transaction/correlation id** per request in logs for tracing. **Monitor** and use APM where useful.
+- **Error messages**: Write clear, user-facing error messages (see awesome-cto: "When life gives you lemons, write better error messages").

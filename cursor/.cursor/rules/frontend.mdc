@@ -1,0 +1,53 @@
+---
+description: 
+globs: "**/*.tsx", "**/*.jsx", "**/frontend/**", "**/src/components/**"
+alwaysApply: false
+---
+
+# Frontend Rules
+
+## Tooling and Basics
+- **ESLint** with React hooks plugin; enable **rule-of-hooks** and **exhaustive-deps**. Fix exhaustive-deps warnings—be honest about dependencies in useMemo, useCallback, useEffect.
+- **Strict mode** enabled. **Prettier** (or equivalent) for consistent formatting. **TypeScript** where the project uses it.
+- **Always add keys** when rendering lists (stable, unique—prefer id over index to avoid anti-patterns). **Only call hooks at top level**—not inside loops, conditions, or nested functions.
+- **Tree-shaking**: import only what you need; avoid pulling whole libraries when a small helper suffices.
+
+## Components
+- **Small, single responsibility.** Prefer **primitives as props** ("pass the banana, not the gorilla") so components stay loosely coupled and are easier to memoize.
+- Avoid prop drilling via **composition** (e.g. children, render props); use **context only when needed** and keep it **as low as possible** in the tree. Wrap context in a custom hook for a cleaner API and single import.
+- **Presentational vs container**: separate dumb UI from data/fetch logic where it clarifies. Think about **how the component will be used** before coding (e.g. README-driven or usage-first design).
+- **Conditionals in JSX**: prefer early returns for loading/error/data states; keep positive conditionals (e.g. `isPresent` not `isNotPresent`). Use component switches or small helper components for clarity.
+- **List components**: use keys from stable ids; avoid spreading props onto DOM elements when they're not valid HTML attributes.
+
+## State
+- **Derive state when possible**; don't sync redundant state (e.g. derive area from triangle sides instead of storing area in state). Redundant state leads to sync bugs and extra code.
+- For **related state** (values that depend on each other or on previous state), consider **useReducer** instead of multiple useState.
+- Don't put **props in initial state** if props can change (anti-pattern). Prefer **functional updates** for setState when the new state depends on the previous (e.g. `setCount(c => c - 1)`) so you don't need to list state in dependency arrays.
+- **Mutating state** is an anti-pattern; treat state as immutable.
+
+## Hooks
+- **useMemo/useCallback**: if they have no dependencies, you may not need them (move constant or function outside the component). When you use them, use **honest dependency arrays**.
+- **useEffect**: prefer **several small, independent effects** over one large one. Don't use effects to mirror props to state when you can derive during render.
+- Pass **callback or functional update** to avoid putting state in deps when only the updater is needed (React guarantees setState/dispatch stability).
+
+## Abstraction and Duplication
+- **"Duplication is cheaper than the wrong abstraction."** Avoid premature generalization; refactor when patterns are clear. Prefer chained **higher-order functions** (map, filter, find) over loops when there's no meaningful perf difference.
+
+## Performance
+- **Pure components / React.memo** when a component renders often with same props. Avoid unnecessary useMemo/useCallback; use when you have measurable benefit or need referential equality for deps.
+- **Reselect**-style selectors when deriving data from Redux/state and computation is costly. Don't over-optimize; measure first.
+
+## Errors and Resilience
+- **Error boundaries** at meaningful levels to avoid "white screen of death" and to report to monitoring (e.g. Sentry). Understand "Can't perform state update on unmounted component" and avoid setting state after unmount (e.g. cancel subscriptions in cleanup).
+
+## Dependencies
+- Add only what's needed: consider **native fetch** vs axios, **React state** vs Redux, **CSS variables** for theming vs Context. Prefer smaller, focused libraries when features overlap (e.g. react-query/SWR vs full Apollo when you don't need Apollo-specific features).
+
+## Anti-Patterns to Avoid
+- **Props in initial state** when props can change. **findDOMNode**. **Mutating state** directly. **Using index as key** when list can reorder or change. **Spreading props** onto DOM elements when they're not valid attributes. **setState in componentWillMount** (or equivalent pre-mount lifecycle). Relying on **mixins** for reuse (prefer composition/hooks).
+
+## Naming and Code Quality
+- **Meaningful, searchable** names; **PascalCase** for components; descriptive names for handlers and hooks (e.g. `useAuth`, `handleSubmit`). Follow core rules for functions and variables.
+- **Detect code smells** (e.g. too many args, long files, duplicate code); fix or leave a short FIXME/TODO. Simplify complex conditionals; exit early. Leave code better than you found it.
+- **Clean code (JS/TS)**: Prefer **meaningful names**, **small functions**, **single responsibility**; avoid side effects and magic numbers. Use **default parameters** and **destructuring** for clarity. Reference: clean-code-javascript, clean-code-typescript.
+- **Curated resources**: When choosing libraries, patterns, or accessibility approaches, use **Awesome**-style lists (e.g. Awesome React, Awesome a11y) and project-guidelines for consistent frontend standards.

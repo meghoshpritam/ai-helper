@@ -1,0 +1,30 @@
+name: Feature request
+description: Suggest new rules, skills, agents, or tool support
+title: "[Feature] "
+labels: enhancement
+body:
+  - type: markdown
+    attributes:
+      value: Ideas for new content or tool support are welcome.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What would you like added or changed?
+      placeholder: e.g. A new skill for ..., support for tool X, ...
+    validations:
+      required: true
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Why is this useful?
+      placeholder: Who is it for? What problem does it solve?
+    validations:
+      required: false
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      placeholder: Examples, links, or mockups...
+    validations:
+      required: false

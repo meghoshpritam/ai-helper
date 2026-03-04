@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: General discussion
+    url: https://github.com/YOUR_ORG/ai-helper/discussions
+    about: Ask questions or share ideas (optional; remove if you don't use Discussions)

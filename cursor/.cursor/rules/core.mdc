@@ -1,0 +1,90 @@
+---
+description: 
+alwaysApply: true
+---
+
+# Core Rules
+
+## Variable Naming Conventions
+- **Meaningful names only.** Every variable must clearly express what it holds. Make names searchable and pronounceable; avoid shortened or cryptic names.
+- **Do NOT use single-letter variables.** Never use `i`, `e`, `l`, `x`, `u`, etc. Use full words instead:
+  - Use `index`, `item`, or a descriptive name (e.g. `userIndex`, `currentItem`)—not `i`.
+  - Use `error` (or `err` only if project style allows) in catch blocks—not `e`.
+  - Use `location`, `user`, `element`, `key`, `value`, etc.—not `l`, `u`, `el`, `k`, `v`.
+- **Same term for the same concept** across the codebase (e.g. `getUser` everywhere, not getUserInfo/getUserDetails/getUserData).
+- **Naming style**: camelCase for variables and functions; PascalCase for classes, types, and constructors; UPPER_SNAKE for true constants (e.g. `MILLISECONDS_PER_DAY`). Use meaningful distinctions so the reader knows what differs (e.g. `value`, `left`, `right` not `a1`, `a2`, `a3`).
+
+## Naming (general)
+- Use **explanatory variables**: extract complex expressions into named constants so intent is clear. Avoid mental mapping (explicit is better than implicit). In callbacks/iterators use the full entity name (e.g. `locations.forEach(location => ...)` not `locations.forEach(l => ...)`).
+- Don't add unneeded context: if the class/object name tells you something, don't repeat it in the variable name (e.g. `car.make` not `car.carMake`).
+- Use searchable names for constants; avoid magic numbers/strings—declare as capitalized named constants. When intent matters more than the literal value (e.g. status, type), use enums or named constants to document intent.
+- **Function names**: verb or verb phrase that says what the function does (e.g. `addMonthToDate` not `addToDate`). Organize by step-down rule: high-level functions first, lower-level below.
+
+## Functions
+- **At most 2 parameters**; for 3+ use a single options object with destructuring. Makes testing easier and signature clear.
+- One responsibility per function; one level of abstraction. If doing more, split into smaller functions.
+- No boolean "mode" parameters—split into two functions (e.g. `createFile` and `createTempFile`).
+- Use default parameters instead of short-circuiting or conditionals for optional args.
+- Set default objects with `Object.assign` or destructuring defaults; don't mutate the passed-in config object.
+- Avoid side effects: don't mutate globals or input objects/arrays. Prefer returning new values (e.g. `return [...cart, item]` not `cart.push(item)`).
+- Don't write to global functions or pollute globals; extend via classes if needed.
+- Favor functional over imperative: prefer `map`, `filter`, `reduce` over raw loops when readable.
+- Encapsulate conditionals: extract to a named function (e.g. `shouldShowSpinner(fsm, listNode)`).
+- Avoid negative conditionals: name predicates positively (e.g. `isEmailUsed` not `isEmailNotUsed`).
+- Remove dead code; remove duplicate code (DRY)—create a single abstraction when the same logic appears in multiple places.
+- Don't over-optimize; avoid type-checking in JS when polymorphism or TypeScript can express intent.
+
+## Objects and Data Structures
+- Use getters/setters when you need validation, lazy loading, or encapsulation of representation.
+- Prefer private members (closures or class private fields) so internal state isn't exposed.
+
+## Classes
+- Prefer ES2015/ES6 classes over ES5 plain functions for inheritance and readability.
+- Prefer small functions over classes until you need larger, more complex objects.
+- Single Responsibility, Open/Closed, Liskov Substitution, Interface Segregation, Dependency Inversion (SOLID). Don't force inheritance where composition fits better.
+
+## Reuse and Codebase
+- Before adding code, **search the codebase** for existing functions/components. Prefer reusing or extending with **100% backward compatibility**. Add new code only when no suitable existing piece exists. For small changes, modify the existing function/component so existing flow isn't affected.
+
+## Plans and Requirements
+- When requirements are unclear, **ask**; do not assume. Produce **simple, clean plans** with a short overview and diagram (e.g. mermaid) where helpful.
+
+## Tooling
+- Rely on **auto fix** (ESLint --fix, Prettier) and **auto test** (CI / on save). Invoke terminal commands only when strictly necessary.
+
+## Style
+- Prefer `const` over `let`; ditch `var`. Use ES6+ (destructuring, default params, async/await, arrow functions, template literals).
+- Keep files and functions small and readable. Consistent formatting (indentation, line length); one concept per line where practical.
+
+## Comments
+- Prefer self-explanatory code over comments. When you comment, explain **why**, not what. Keep comments relevant as code evolves.
+- Remove commented-out code; delete it (version control keeps history). No irrelevant or humorous comments in production code.
+- Use FIXME/TODO with a short explanation when leaving known debt; for larger work, reference a ticket.
+
+## Error Handling
+- Pass meaningful error messages and context. Don't swallow errors: in catch blocks, log and rethrow or handle; never empty catch.
+- Prefer polymorphism or consistent APIs over runtime type-checking; use TypeScript for static types when the project uses it.
+
+## Formatting and Concurrency
+- Consistent style across the codebase (use Prettier/ESLint). Group related logic; limit file and function size for readability.
+- For async/concurrency: prefer async/await over raw callbacks; avoid blocking the event loop; centralize side effects.
+
+## Testing
+- Test one concept per test; use descriptive test names (e.g. "When X, Then Y" or three-part: unit under test, scenario, outcome).
+- Don't ignore errors in catch blocks; log and rethrow or handle. Write testable code: minimize side effects, extract pure functions.
+
+## Laws and Principles (from hacker-laws, awesome-cto, design-patterns)
+- **Scout Rule**: Leave the codebase better than you found it. Fix broken windows (quality issues) early so they don’t cascade.
+- **Gall’s Law**: A complex system that works evolved from a simple system that worked. Prefer evolving from simple working code over designing complex systems from scratch.
+- **Kernighan’s Law**: Debugging is twice as hard as writing the code; if you write as cleverly as possible, you are not smart enough to debug it. Prefer simple, readable code over clever code.
+- **DRY, KISS, YAGNI**: Don’t Repeat Yourself; Keep It Simple, Stupid; You Aren’t Gonna Need It. Apply design patterns when they fit the problem—use ultra-simplified explanations and only when they add clarity.
+- **Robustness (Postel’s)**: Be conservative in what you send, liberal in what you accept—within reason and security bounds.
+
+## Duplicate and Similar Code
+- **Detect copy-paste and structurally similar code** (e.g. jsinspect or similar tools). Use findings to refactor: extract shared logic, reduce duplication, and improve testability. Run on lib/src, not test dirs; tune threshold to balance noise vs. value.
+
+## Linting and Readability
+- **You read more code than you write.** Enforce readable code via linter (ESLint, XO, or project choice). Use `--fix` to auto-fix where possible. Prefer: single-quotes or project standard, trailing commas for multiline, no unused variables, `===` not `==`, space after keywords. Keep config minimal (zero-config when possible).
+
+## Priorities
+- **Readability and performance first.** YAGNI—implement when you need it, not when you foresee it. Leave code better than you found it. The best code is no code at all; every line is code to debug, read, and support.
